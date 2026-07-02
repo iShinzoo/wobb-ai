@@ -15,17 +15,29 @@ export function getSearchData(platform: Platform): SearchData {
 
 export function extractProfiles(platform: Platform): UserProfileSummary[] {
   const data = getSearchData(platform);
-  return data.accounts.map((item) => item.account.user_profile);
+  return data.accounts.map((item) => {
+    const profile = item.account.user_profile as any;
+    // Normalize username: use handle or custom_name as fallback for YouTube profiles
+    if (!profile.username) {
+      profile.username = profile.handle || profile.custom_name || "unknown";
+    }
+    return profile;
+  });
 }
 
 export function filterProfiles(
   profiles: UserProfileSummary[],
   query: string
 ): UserProfileSummary[] {
-  if (!query) return profiles;
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) return profiles;
+
   return profiles.filter((p) => {
-    const matchUsername = p.username.includes(query);
-    const matchFullname = p.fullname.toLowerCase().includes(query.toLowerCase());
+    const username = typeof p.username === "string" ? p.username : "";
+    const fullname = typeof p.fullname === "string" ? p.fullname : "";
+
+    const matchUsername = username.toLowerCase().includes(normalizedQuery);
+    const matchFullname = fullname.toLowerCase().includes(normalizedQuery);
     return matchUsername || matchFullname;
   });
 }
